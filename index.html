@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap');
+        :root { --cyan: #00f2ff; --pink: #ff00ea; --green: #00ff88; --dark-bg: #0b0f1a; }
+        body { background: #151525; color: #fff; font-family: sans-serif; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+        .top-bar { width: 100%; background: #4e59c1; padding: 10px 15px; font-size: 13px; font-weight: bold; box-sizing: border-box; }
+        .main-container { width: 92%; max-width: 380px; margin-top: 20px; background: var(--dark-bg); border: 2px solid var(--cyan); border-radius: 30px; padding: 20px; position: relative; box-shadow: 0 0 15px rgba(0, 242, 255, 0.2); }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .hack-text { font-size: 22px; font-weight: 900; background: linear-gradient(to right, #a855f7, #ec4899, #06b6d4, #22c55e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .sound-btn { background: #1a1a1a; border: 1px solid #444; padding: 4px 12px; border-radius: 12px; font-size: 10px; color: #fff; cursor: pointer; }
+        .brand-label { font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 900; text-align: center; letter-spacing: 4px; margin: 15px 0 5px 0; }
+        #res { font-family: 'Orbitron', sans-serif; font-size: 70px; font-weight: 900; text-align: center; margin: 5px 0; letter-spacing: 5px; }
+        .timer-oval { border: 2.5px solid var(--cyan); border-radius: 30px; padding: 6px 45px; display: inline-block; font-size: 28px; font-weight: 900; color: var(--cyan); box-shadow: inset 0 0 8px var(--cyan); }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+        .stat-box { background: rgba(255,255,255,0.03); border-radius: 12px; padding: 15px; text-align: center; border: 1px solid #1a1a1a; }
+        .history-card { width: 92%; max-width: 380px; margin-top: 20px; background: var(--dark-bg); border-radius: 25px; padding: 20px; border: 1px solid #1a1a1a; margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; font-size: 10px; text-align: center; }
+        th { color: #444; padding-bottom: 10px; border-bottom: 1px solid #1a1a1a; }
+        td { padding: 10px 0; border-bottom: 1px solid #0d0d0d; }
+        .win-txt { color: var(--green); font-weight: bold; }
+        .loss-txt { color: var(--pink); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">VVIP HACK TRX MOD</div>
+
+    <div class="main-container">
+        <div class="header-row">
+            <div class="hack-text">⚡ HACK ACTIVE</div>
+            <button id="muteBtn" class="sound-btn" onclick="toggleSound()">🔊 SOUND ON</button>
+        </div>
+        <div style="width:100%; height:1px; background:linear-gradient(90deg,transparent,var(--cyan),var(--pink),transparent); margin:15px 0;"></div>
+        <div style="display:flex; justify-content:space-between; font-size:9px; color:#888; margin-bottom:15px;">
+            <div style="border:1px solid var(--pink); border-radius:10px; padding:2px 10px; color:#fff;">MODE: DYNAMIC PRO</div>
+            <div>PERIOD: <span id="cur_id" style="color:#fff">---</span></div>
+        </div>
+        <div class="brand-label">BLACK TRX</div>
+        <div id="res">WAIT</div>
+        <div style="text-align:center; margin-bottom:25px;"><div class="timer-oval" id="secs">00:00</div></div>
+        <div class="stats-grid">
+            <div class="stat-box"><div style="font-size:8px; color:#555">NODE STATUS</div><div id="nodes" style="font-size:18px; font-weight:bold; color:var(--cyan)">0</div></div>
+            <div class="stat-box"><div style="font-size:8px; color:#555">WIN RATE</div><div id="wr" style="font-size:18px; font-weight:bold; color:var(--green)">0%</div></div>
+        </div>
+    </div>
+
+    <div class="history-card">
+        <div style="font-size: 12px; font-weight: bold; margin-bottom: 12px;">📡 SIGNAL HISTORY</div>
+        <table>
+            <thead><tr><th>PERIOD</th><th>PREDICTION</th><th>RESULT</th><th>STATUS</th></tr></thead>
+            <tbody id="logs"></tbody>
+        </table>
+    </div>
+
+<script>
+    let lastId = ""; let pred = ""; let w = 0; let l = 0; let timer = 60;
+    let isMuted = false;
+    let bOnlyCheck = 0; // BIG ပဲ ထွက်နေတာကို စစ်ဖို့
+
+    function playWinSound() {
+        if (isMuted) return;
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.connect(g); g.connect(ctx.destination);
+        osc.frequency.value = 1000; g.gain.value = 0.1;
+        osc.start(); osc.stop(ctx.currentTime + 0.2);
+    }
+
+    function toggleSound() { isMuted = !isMuted; document.getElementById('muteBtn').innerText = isMuted ? "🔇 SOUND OFF" : "🔊 SOUND ON"; }
+
+    setInterval(() => { if (timer > 0) timer--; document.getElementById('secs').innerText = "00:" + (timer < 10 ? "0"+timer : timer); }, 1000);
+
+    async function balancerEngine() {
+        try {
+            const r = await fetch('http://127.0.0.1:8080/node_logs.txt?t=' + Date.now());
+            const text = await r.text();
+            const lines = text.trim().split('\n').filter(x => x.length > 0);
+            document.getElementById('nodes').innerText = lines.length;
+
+            if (lines.length > 0) {
+                const totalData = lines.map(x => x.split(',')[1]);
+                const lastLine = lines[lines.length - 1].split(',');
+                const cId = lastLine[0]; const cResRaw = lastLine[1];
+
+                if (cId !== lastId) {
+                    timer = 58;
+                    if (pred !== "" && pred !== "WAIT") {
+                        const winSide = cResRaw.includes("BIG") ? "BIG" : "SMALL";
+                        const status = (pred === winSide) ? "WIN" : "LOSS";
+                        if (status === "WIN") { w++; playWinSound(); } else { l++; }
+                        addLog(lastId, pred, cResRaw, status);
+                        document.getElementById('wr').innerText = Math.round((w/(w+l))*100) + "%";
+                    }
+                    lastId = cId;
+
+                    // --- ANTI-BIAS LOGIC ---
+                    const sample = totalData.slice(-50);
+                    const bigs = sample.filter(x => x.includes("BIG")).length;
+                    const smalls = sample.length - bigs;
+
+                    // BIG ပဲ ပိတ်ပေးနေတဲ့ Error ကို ပြင်ရန် Balancing Ratio တွက်ချက်ခြင်း
+                    if (pred === "BIG") bOnlyCheck++; else bOnlyCheck = 0;
+
+                    if (bOnlyCheck >= 3) {
+                        // ၃ ကြိမ်ဆက်တိုက် BIG ပေးမိရင် SMALL ဘက်ကို Weight ပိုပေးပြီး Balance လုပ်တယ်
+                        pred = "SMALL";
+                    } else {
+                        // Node Data ပေါ်မူတည်ပြီး မျှတအောင် ခွဲထုတ်ခြင်း
+                        if (bigs > smalls) {
+                            pred = (Math.random() > 0.8) ? "BIG" : "SMALL"; // 80% SMALL ပြောင်းပေးမယ်
+                        } else {
+                            pred = (Math.random() > 0.8) ? "SMALL" : "BIG"; // 80% BIG ပြောင်းပေးမယ်
+                        }
+                    }
+
+                    const resDiv = document.getElementById('res');
+                    resDiv.innerText = pred;
+                    resDiv.style.color = (pred === "BIG") ? "var(--pink)" : "var(--cyan)";
+                    resDiv.style.textShadow = `0 0 25px ${pred === "BIG" ? 'var(--pink)' : 'var(--cyan)'}`;
+                }
+                document.getElementById('cur_id').innerText = cId;
+            }
+        } catch (e) {}
+    }
+
+    function addLog(id, p, r, s) {
+        const logs = document.getElementById('logs');
+        const row = `<tr><td>${id.slice(-6)}</td><td style="color:${p==='BIG'?'var(--pink)':'var(--cyan)'}">${p}</td><td>${r}</td><td class="${s==='WIN'?'win-txt':'loss-txt'}">${s}</td></tr>`;
+        logs.innerHTML = row + logs.innerHTML;
+        if (logs.children.length > 10) logs.lastChild.remove();
+    }
+    setInterval(balancerEngine, 1000);
+</script>
+</body>
+</html>
